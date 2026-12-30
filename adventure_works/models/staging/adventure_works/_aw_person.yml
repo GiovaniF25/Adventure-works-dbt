@@ -1,0 +1,84 @@
+version: 2
+
+sources:
+  - name: aw
+    description: "Dados transacionais da Adventure Works."
+    database: fea_academy
+    schema: adventure_works
+
+    tables:
+      - name: person_person
+        description: "Pessoas e contatos comerciais."
+        columns:
+          - name: businessentityid
+            data_tests:
+              - unique
+              - not_null
+
+          - name: firstname
+            data_tests:
+              - not_null
+
+          - name: lastname
+            data_tests:
+              - not_null
+
+          - name: persontype
+            data_tests:
+              - not_null
+
+      - name: person_address
+        description: "Endereços de entrega e cobrança."
+        columns:
+          - name: addressid
+            data_tests:
+              - unique
+              - not_null
+
+          - name: city
+            data_tests:
+              - not_null
+
+          - name: stateprovinceid
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('aw', 'person_stateprovince')
+                    field: stateprovinceid
+
+      - name: person_stateprovince
+        description: "Estados e províncias."
+        columns:
+          - name: stateprovinceid
+            data_tests:
+              - unique
+              - not_null
+
+          - name: name
+            data_tests:
+              - not_null
+
+          - name: countryregioncode
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('aw', 'person_countryregion')
+                    field: countryregioncode
+
+      - name: person_countryregion
+        description: "Países e regiões."
+        columns:
+          - name: countryregioncode
+            data_tests:
+              - unique
+              # Exceção conhecida na origem para a Namíbia.
+              # O código NA será tratado na camada staging.
+              - not_null:
+                  config:
+                    where: "name IS NULL OR name <> 'Namibia'"
+
+          - name: name
+            data_tests:
+              - not_null

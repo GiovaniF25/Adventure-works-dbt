@@ -1,0 +1,94 @@
+version: 2
+
+models:
+  - name: stg_aw__clientes
+    description: "Padroniza??o de clientes."
+    columns:
+      - name: id_cliente
+        data_tests: [not_null, unique]
+
+  - name: stg_aw__pedidos
+    description: "Padroniza??o de pedidos."
+    columns:
+      - name: id_pedido
+        data_tests: [not_null, unique]
+      - name: data_pedido
+        data_tests: [not_null]
+
+  - name: stg_aw__itens_pedidos
+    description: "Padroniza??o de itens pedidos."
+    columns:
+      - name: id_item_pedido
+        data_tests: [not_null, unique]
+
+  - name: stg_aw__lojas
+    description: "Padroniza??o de lojas."
+    columns:
+      - name: id_loja
+        data_tests: [not_null, unique]
+
+  - name: stg_aw__cartoes
+    description: "Padroniza??o de cartoes."
+    columns:
+      - name: id_cartao
+        data_tests: [not_null, unique]
+
+  - name: stg_aw__motivos_venda
+    description: "Padroniza??o de motivos venda."
+    columns:
+      - name: id_motivo_venda
+        data_tests: [not_null, unique]
+
+  - name: stg_aw__pessoas
+    description: "Padroniza??o de pessoas."
+    columns:
+      - name: id_pessoa
+        data_tests: [not_null, unique]
+
+  - name: stg_aw__enderecos
+    description: "Padroniza??o de enderecos."
+    columns:
+      - name: id_endereco
+        data_tests: [not_null, unique]
+
+  - name: stg_aw__estados
+    description: "Padroniza??o de estados."
+    columns:
+      - name: id_estado
+        data_tests: [not_null, unique]
+
+  - name: stg_aw__paises
+    description: "Padroniza??o de paises."
+    columns:
+      - name: codigo_pais
+        data_tests: [not_null, unique]
+
+  - name: stg_aw__produtos
+    description: "Padroniza??o de produtos."
+    columns:
+      - name: id_produto
+        data_tests: [not_null, unique]
+
+  - name: stg_aw__subcategorias
+    description: "Padroniza??o de subcategorias."
+    columns:
+      - name: id_subcategoria
+        data_tests: [not_null, unique]
+
+  - name: stg_aw__categorias
+    description: "Padroniza??o de categorias."
+    columns:
+      - name: id_categoria
+        data_tests: [not_null, unique]
+
+  - name: stg_aw__pedidos_motivos
+    description: "Um v?nculo por pedido e motivo de venda."
+    data_tests:
+      - unique:
+          arguments:
+            column_name: "concat_ws('|', cast(id_pedido as string), cast(id_motivo_venda as string))"
+    columns:
+      - name: id_pedido
+        data_tests: [not_null]
+      - name: id_motivo_venda
+        data_tests: [not_null]

@@ -73,8 +73,6 @@ sources:
           - name: countryregioncode
             data_tests:
               - unique
-              # Exceção conhecida na origem para a Namíbia.
-              # O código NA será tratado na camada staging.
               - not_null:
                   config:
                     where: "name IS NULL OR name <> 'Namibia'"

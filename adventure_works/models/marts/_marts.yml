@@ -1,0 +1,320 @@
+version: 2
+
+models:
+  - name: dim_clientes
+    description: "Um registro por cadastro, incluindo clientes sem compra. Agrupe por ID para separar homônimos."
+    columns:
+      - name: id_cliente
+        description: "Identificador do cadastro do cliente."
+        data_tests:
+          - not_null
+          - unique
+      - name: nome_cliente
+        description: "Nome comercial da loja ou nome completo do cliente individual."
+        data_tests:
+          - not_null
+      - name: tipo_cliente
+        description: "Classificação entre loja e individual."
+        data_tests:
+          - not_null
+      - name: id_pessoa
+        description: "Identificador da pessoa vinculada, quando houver."
+      - name: nome_pessoa
+        description: "Nome completo da pessoa vinculada."
+      - name: tipo_pessoa
+        description: "Código do perfil da pessoa na origem."
+      - name: id_loja
+        description: "Identificador da loja vinculada."
+      - name: nome_loja
+        description: "Nome comercial da loja."
+      - name: nome_contato
+        description: "Contato da loja, quando informado."
+      - name: id_territorio
+        description: "Território comercial do cadastro."
+
+  - name: dim_produtos
+    description: "Produtos acabados, inclusive os que ainda não tiveram vendas."
+    columns:
+      - name: id_produto
+        description: "Identificador do produto acabado."
+        data_tests:
+          - not_null
+          - unique
+      - name: codigo_produto
+        description: "Código comercial do produto."
+        data_tests:
+          - not_null
+      - name: nome_produto
+        description: "Nome comercial do produto."
+        data_tests:
+          - not_null
+      - name: cor
+        description: "Cor cadastrada."
+      - name: tamanho
+        description: "Tamanho cadastrado."
+      - name: preco_lista
+        description: "Preço de catálogo, independente do preço da venda."
+        data_tests:
+          - not_null
+      - name: custo_padrao
+        description: "Custo padrão cadastrado."
+        data_tests:
+          - not_null
+      - name: id_subcategoria
+        description: "Identificador da subcategoria."
+        data_tests:
+          - not_null
+      - name: nome_subcategoria
+        description: "Nome da subcategoria."
+        data_tests:
+          - not_null
+      - name: id_categoria
+        description: "Identificador da categoria."
+        data_tests:
+          - not_null
+      - name: nome_categoria
+        description: "Nome da categoria."
+        data_tests:
+          - not_null
+
+  - name: dim_localizacao
+    description: "Um endereço por linha. Use entrega como relação principal e cobrança como alternativa."
+    columns:
+      - name: id_endereco
+        description: "Identificador do endereço."
+        data_tests:
+          - not_null
+          - unique
+      - name: cidade
+        description: "Município do endereço. Agrupe com estado e país."
+        data_tests:
+          - not_null
+      - name: id_estado
+        description: "Identificador do estado ou província."
+        data_tests:
+          - not_null
+      - name: nome_estado
+        description: "Nome do estado ou província."
+        data_tests:
+          - not_null
+      - name: sigla_estado
+        description: "Sigla regional cadastrada."
+        data_tests:
+          - not_null
+      - name: codigo_pais
+        description: "Código de país tratado na staging."
+        data_tests:
+          - not_null
+      - name: nome_pais
+        description: "Nome do país ou região."
+        data_tests:
+          - not_null
+
+  - name: dim_motivos
+    description: "Um motivo por linha. Filtre o tipo Promotion para analisar vendas promocionais."
+    columns:
+      - name: id_motivo_venda
+        description: "Identificador do motivo atribuído ao pedido."
+        data_tests:
+          - not_null
+          - unique
+      - name: nome_motivo_venda
+        description: "Descrição do motivo, por exemplo On Promotion."
+        data_tests:
+          - not_null
+      - name: tipo_motivo_venda
+        description: "Grupo do motivo, por exemplo Promotion."
+        data_tests:
+          - not_null
+
+  - name: dim_cartoes
+    description: "Um registro por cartão, sem dados de pagamento sensíveis. A chave -1 indica ausência de cartão informado."
+    columns:
+      - name: id_cartao
+        description: "Identificador do cartão ou -1 quando não informado."
+        data_tests:
+          - not_null
+          - unique
+      - name: tipo_cartao
+        description: "Tipo do cartão ou indicação de ausência."
+        data_tests:
+          - not_null
+
+  - name: dim_status
+    description: "Um registro por código de status observado nos pedidos, conforme o dicionário AdventureWorks."
+    columns:
+      - name: codigo_status
+        description: "Código da situação do pedido."
+        data_tests:
+          - not_null
+          - unique
+      - name: nome_status
+        description: "Descrição em português da situação do pedido."
+        data_tests:
+          - not_null
+
+  - name: dim_calendario
+    description: "Calendário diário contínuo entre o primeiro e o último pedido, incluindo dias sem vendas."
+    columns:
+      - name: data
+        description: "Data civil, chave do calendário."
+        data_tests:
+          - not_null
+          - unique
+      - name: ano
+        description: "Ano civil."
+        data_tests:
+          - not_null
+      - name: trimestre
+        description: "Trimestre de 1 a 4."
+        data_tests:
+          - not_null
+      - name: mes
+        description: "Número do mês de 1 a 12."
+        data_tests:
+          - not_null
+      - name: nome_mes
+        description: "Nome do mês em português, ordenado por mes."
+        data_tests:
+          - not_null
+      - name: ano_mes
+        description: "Ano e mês no formato AAAA-MM."
+        data_tests:
+          - not_null
+      - name: inicio_mes
+        description: "Primeiro dia do mês para séries temporais."
+        data_tests:
+          - not_null
+      - name: dia
+        description: "Dia do mês."
+        data_tests:
+          - not_null
+
+  - name: bridge_pedidos_motivos
+    description: "Um par pedido e motivo por linha. Filtre a fato pelos IDs distintos dos pedidos selecionados. Sem filtro, mantenha também pedidos sem motivo."
+    data_tests:
+      - unique:
+          arguments:
+            column_name: "concat_ws('|', cast(id_pedido as string), cast(id_motivo_venda as string))"
+    columns:
+      - name: id_pedido
+        description: "Identificador do pedido. Pode ocorrer em várias linhas."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_aw__pedidos')
+                field: id_pedido
+      - name: id_motivo_venda
+        description: "Identificador do motivo atribuído ao pedido."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_motivos')
+                field: id_motivo_venda
+
+  - name: fct_vendas
+    description: "Uma linha por item. Pedidos = contagem distinta de id_pedido. Ticket médio por produto = soma do líquido dividida pelos pedidos distintos no contexto filtrado."
+    columns:
+      - name: id_item_pedido
+        description: "Identificador único da linha de venda."
+        data_tests:
+          - not_null
+          - unique
+      - name: id_pedido
+        description: "Identificador do pedido. Pode ocorrer em várias linhas."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_aw__pedidos')
+                field: id_pedido
+      - name: id_produto
+        description: "Identificador do produto acabado."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_produtos')
+                field: id_produto
+      - name: id_cliente
+        description: "Identificador do cadastro do cliente."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_clientes')
+                field: id_cliente
+      - name: id_cartao
+        description: "Identificador do cartão ou -1 quando não informado."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_cartoes')
+                field: id_cartao
+      - name: codigo_status
+        description: "Código da situação do pedido."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_status')
+                field: codigo_status
+      - name: id_endereco_entrega
+        description: "Endereço de destino usado na análise geográfica principal."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_localizacao')
+                field: id_endereco
+      - name: id_endereco_cobranca
+        description: "Endereço de faturamento para análise alternativa."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_localizacao')
+                field: id_endereco
+      - name: data_pedido
+        description: "Data de venda usada nos filtros e na auditoria."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_calendario')
+                field: data
+      - name: data_prevista
+        description: "Data prevista do pedido."
+      - name: data_envio
+        description: "Data de expedição, quando disponível."
+      - name: pedido_online
+        description: "Indica se a compra foi feita pela internet."
+        data_tests:
+          - not_null
+      - name: quantidade
+        description: "Unidades compradas do produto no item."
+        data_tests:
+          - not_null
+      - name: preco_unitario
+        description: "Preço de uma unidade antes do desconto."
+        data_tests:
+          - not_null
+      - name: taxa_desconto
+        description: "Fração do preço descontada, entre zero e um."
+        data_tests:
+          - not_null
+      - name: valor_bruto
+        description: "Preço unitário multiplicado pela quantidade."
+        data_tests:
+          - not_null
+      - name: valor_desconto
+        description: "Valor bruto multiplicado pela taxa de desconto."
+        data_tests:
+          - not_null
+      - name: valor_liquido
+        description: "Bruto menos desconto, sem impostos e frete."
+        data_tests:
+          - not_null

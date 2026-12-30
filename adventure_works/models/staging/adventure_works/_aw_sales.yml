@@ -1,0 +1,164 @@
+version: 2
+
+sources:
+  - name: aw
+    description: "Dados transacionais da Adventure Works."
+    database: fea_academy
+    schema: adventure_works
+    tables:
+      - name: sales_customer
+        description: "Cadastro de clientes."
+        columns:
+          - name: customerid
+            description: "Identificador do cliente."
+            data_tests:
+              - unique
+              - not_null
+          - name: personid
+            data_tests:
+              - relationships:
+                  arguments:
+                    to: source('aw', 'person_person')
+                    field: businessentityid
+          - name: storeid
+            data_tests:
+              - relationships:
+                  arguments:
+                    to: source('aw', 'sales_store')
+                    field: businessentityid
+
+      - name: sales_salesorderheader
+        description: "Cabeçalho dos pedidos."
+        columns:
+          - name: salesorderid
+            description: "Identificador do pedido."
+            data_tests:
+              - unique
+              - not_null
+          - name: customerid
+            description: "Identificador do cliente."
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('aw', 'sales_customer')
+                    field: customerid
+          - name: orderdate
+            data_tests:
+              - not_null
+          - name: status
+            data_tests:
+              - not_null
+          - name: creditcardid
+            data_tests:
+              - relationships:
+                  arguments:
+                    to: source('aw', 'sales_creditcard')
+                    field: creditcardid
+          - name: shiptoaddressid
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('aw', 'person_address')
+                    field: addressid
+          - name: billtoaddressid
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('aw', 'person_address')
+                    field: addressid
+
+      - name: sales_salesorderdetail
+        description: "Itens dos pedidos."
+        columns:
+          - name: salesorderdetailid
+            data_tests:
+              - unique
+              - not_null
+          - name: salesorderid
+            description: "Identificador do pedido."
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('aw', 'sales_salesorderheader')
+                    field: salesorderid
+          - name: productid
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('aw', 'production_product')
+                    field: productid
+          - name: orderqty
+            data_tests:
+              - not_null
+          - name: unitprice
+            data_tests:
+              - not_null
+          - name: unitpricediscount
+            data_tests:
+              - not_null
+
+      - name: sales_store
+        description: "Lojas e nomes comerciais."
+        columns:
+          - name: businessentityid
+            data_tests:
+              - unique
+              - not_null
+          - name: name
+            data_tests:
+              - not_null
+
+      - name: sales_creditcard
+        description: "Cartões e respectivos tipos."
+        columns:
+          - name: creditcardid
+            data_tests:
+              - unique
+              - not_null
+          - name: cardtype
+            data_tests:
+              - not_null
+
+      - name: sales_salesreason
+        description: "Motivos de venda."
+        columns:
+          - name: salesreasonid
+            data_tests:
+              - unique
+              - not_null
+          - name: name
+            data_tests:
+              - not_null
+          - name: reasontype
+            data_tests:
+              - not_null
+
+      - name: sales_salesorderheadersalesreason
+        description: "Vínculos entre pedidos e motivos."
+        data_tests:
+          - unique:
+              arguments:
+                column_name: "concat_ws('|', cast(salesorderid as string), cast(salesreasonid as string))"
+        columns:
+          - name: salesorderid
+            description: "Identificador do pedido."
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('aw', 'sales_salesorderheader')
+                    field: salesorderid
+          - name: salesreasonid
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('aw', 'sales_salesreason')
+                    field: salesreasonid
+
+

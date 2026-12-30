@@ -1,0 +1,58 @@
+version: 2
+
+sources:
+  - name: aw
+    description: "Dados transacionais da Adventure Works."
+    database: fea_academy
+    schema: adventure_works
+    tables:
+      - name: production_product
+        description: "Produtos e indicador de produto acabado."
+        columns:
+          - name: productid
+            data_tests:
+              - unique
+              - not_null
+          - name: name
+            data_tests:
+              - not_null
+          - name: finishedgoodsflag
+            data_tests:
+              - not_null
+          - name: productsubcategoryid
+            data_tests:
+              - relationships:
+                  arguments:
+                    to: source('aw', 'production_productsubcategory')
+                    field: productsubcategoryid
+
+      - name: production_productsubcategory
+        description: "Subcategorias de produtos."
+        columns:
+          - name: productsubcategoryid
+            data_tests:
+              - unique
+              - not_null
+          - name: name
+            data_tests:
+              - not_null
+          - name: productcategoryid
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: source('aw', 'production_productcategory')
+                    field: productcategoryid
+
+      - name: production_productcategory
+        description: "Categorias de produtos."
+        columns:
+          - name: productcategoryid
+            data_tests:
+              - unique
+              - not_null
+          - name: name
+            data_tests:
+              - not_null
+
+

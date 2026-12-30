@@ -1,0 +1,81 @@
+version: 2
+
+models:
+  - name: int_clientes
+    description: "Um cadastro por cliente, com nome comercial e contato separados."
+    columns:
+      - name: id_cliente
+        data_tests: [not_null, unique]
+      - name: nome_cliente
+        data_tests: [not_null]
+      - name: tipo_cliente
+        data_tests: [not_null]
+
+  - name: int_produtos
+    description: "Um produto por registro, incluindo produtos n?o acabados."
+    columns:
+      - name: id_produto
+        data_tests: [not_null, unique]
+      - name: nome_produto
+        data_tests: [not_null]
+      - name: produto_acabado
+        data_tests: [not_null]
+
+  - name: int_localizacoes
+    description: "Um endere?o com cidade, estado e pa?s para entrega ou cobran?a."
+    columns:
+      - name: id_endereco
+        data_tests: [not_null, unique]
+      - name: cidade
+        data_tests: [not_null]
+      - name: nome_estado
+        data_tests: [not_null]
+      - name: nome_pais
+        data_tests: [not_null]
+
+  - name: int_vendas
+    description: "Um item por linha. Valores sem frete nem impostos, antes do arredondamento."
+    columns:
+      - name: id_item_pedido
+        data_tests: [not_null, unique]
+      - name: id_pedido
+        data_tests: [not_null]
+      - name: data_pedido
+        data_tests: [not_null]
+      - name: quantidade
+        data_tests: [not_null]
+      - name: valor_bruto
+        data_tests: [not_null]
+      - name: valor_desconto
+        data_tests: [not_null]
+      - name: valor_liquido
+        data_tests: [not_null]
+
+      - name: id_cliente
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('int_clientes')
+                field: id_cliente
+      - name: id_produto
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('int_produtos')
+                field: id_produto
+      - name: id_endereco_entrega
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('int_localizacoes')
+                field: id_endereco
+      - name: id_endereco_cobranca
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('int_localizacoes')
+                field: id_endereco

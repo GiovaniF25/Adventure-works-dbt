@@ -1,70 +1,57 @@
-# Adventure Works • Analytics de vendas
+# Adventure Works | Análise de vendas
 
-Projeto de **Giovani Ferrari** para a certificação em Analytics Engineer e AI da Indicium AI. O modelo organiza pedidos e itens de uma indústria de bicicletas para analisar receita, volume e ticket médio por produto, cliente, período, região, cartão, status e motivo de venda.
+Projeto para a certificação em Analytics Engineer e AI da Indicium AI, com foco na modelagem dimensional dos dados de vendas da Adventure Works.
 
-[Dicionário dos marts](adventure_works/models/marts/_marts.yml) · [Teste de auditoria](adventure_works/tests/auditoria_vendas_brutas_2011.sql) · [Guia de execução](adventure_works/README.md)
+As transformações em SQL e dbt Core organizam os dados no Databricks para análise de faturamento, volume de vendas e ticket médio no Power BI.
 
-## Resultados validados
-
-Período de 31/05/2011 a 30/06/2014, considerando a data do pedido. Valores monetários na unidade da origem.
-
-| Pedidos distintos | Itens de pedido | Unidades | Valor bruto | Descontos | Valor líquido |
-|---:|---:|---:|---:|---:|---:|
-| 31.465 | 121.317 | 274.914 | 110.373.889,31 | 527.507,91 | 109.846.381,40 |
-
-O faturamento bruto de 2011 foi **12.646.112,16**, igual ao controle contábil fornecido no desafio. O teste compara o total anual da fato, arredondado a centavos, com esse valor fixo.
-
-Nos pedidos classificados como **Promotion**, o produto com mais unidades foi **Water Bottle - 30 oz.**, com **546 unidades**. O motivo pertence ao pedido inteiro. Essa classificação, por si só, não demonstra que cada item recebeu desconto.
+[Guia de execução](adventure_works/README.md) · [Dicionário dos marts](adventure_works/models/marts/_marts.yml) · [Testes de dados](adventure_works/tests)
 
 ## Arquitetura
 
-O projeto dbt começa nas tabelas Delta já ingeridas no Databricks. Das 68 tabelas disponíveis em `fea_academy.adventure_works`, 14 alimentam o modelo de vendas. A ingestão é uma etapa anterior à execução deste repositório.
+Das 68 tabelas disponíveis no Databricks, 14 do schema `fea_academy.adventure_works` alimentam o modelo de vendas.
 
-| Camada | Objetos | Responsabilidade |
+| Camada | Modelos | Função |
 |---|---:|---|
-| [Staging](adventure_works/models/staging/adventure_works) | 14 views | Seleção de colunas, nomes em português, tipos de dados e correções de origem |
-| [Intermediate](adventure_works/models/intermediate) | 4 views | Cadastro de clientes, hierarquia de produtos, endereços e valores por item |
-| [Marts](adventure_works/models/marts) | 9 tabelas | Uma fato, sete dimensões e uma ponte para consumo no BI |
+| [Staging](adventure_works/models/staging/adventure_works) | 14 views | Padronização de nomes, tipos de dados e tratamento de inconsistências |
+| [Intermediate](adventure_works/models/intermediate) | 4 views | Integração de clientes, produtos e endereços e cálculo dos valores por item |
+| [Marts](adventure_works/models/marts) | 9 tabelas | Uma tabela fato, sete dimensões e uma ponte entre pedidos e motivos de venda |
 
-O último build completo em produção executou **27 modelos e 207 testes** com sucesso. A execução é manual pelo dbt Core. Os resultados publicados ficam em `aw_prod.marts`.
+O catálogo `aw_dev` concentra o desenvolvimento. Em produção, o schema `aw_prod.marts` reúne as tabelas de consumo do Power BI.
 
-## Modelo dimensional
+## Modelo de vendas
 
-| Modelo | Unidade de análise |
+Cada linha da [fato de vendas](adventure_works/models/marts/facts/fct_vendas.sql) representa um item de pedido. Um pedido com três produtos gera três linhas na fato e conta uma única vez no total de pedidos.
+
+| Indicador | Cálculo |
 |---|---|
-| `fct_vendas` | Item de pedido |
-| `dim_clientes` | Cadastro de cliente |
-| `dim_produtos` | Produto acabado |
-| `dim_localizacao` | Endereço de entrega ou cobrança |
-| `dim_calendario` | Dia do calendário |
-| `dim_cartoes` | Cartão ou registro de cartão não informado |
-| `dim_status` | Código de status observado |
-| `dim_motivos` | Motivo de venda |
-| `bridge_pedidos_motivos` | Par único de pedido e motivo |
+| Pedidos | Contagem distinta de `id_pedido` |
+| Unidades vendidas | Soma das quantidades dos itens |
+| Faturamento bruto | Soma de quantidade × preço unitário |
+| Descontos | Soma do valor bruto de cada item × sua taxa de desconto |
+| Faturamento líquido | Faturamento bruto menos descontos, sem frete e impostos |
+| Ticket médio por produto | Faturamento líquido do produto dividido pelo número de pedidos distintos que incluem esse produto |
 
-A tabela `fct_vendas` contém uma linha por `id_item_pedido`. Um pedido pode ter vários produtos. Somar subtotais do cabeçalho após o vínculo com itens repetiria valores.
+### Critérios de análise
 
-| Métrica | Cálculo no contexto dos filtros |
-|---|---|
-| Pedidos | `COUNT(DISTINCT id_pedido)` |
-| Unidades | `SUM(quantidade)` |
-| Valor negociado bruto | `SUM(valor_bruto)`, com quantidade × preço unitário |
-| Descontos | `SUM(valor_desconto)`, com bruto do item × taxa de desconto |
-| Valor líquido | `SUM(valor_liquido)`, sem frete ou impostos |
-| Ticket médio por produto | `SUM(valor_liquido) / NULLIF(COUNT(DISTINCT id_pedido), 0)` por produto |
+- **Clientes** — O ranking agrupa as vendas por `id_cliente` para distinguir homônimos. Nas vendas comerciais, o painel identifica o cliente pelo nome da loja.
+- **Geografia** — O endereço de entrega define a cidade, o estado e o país da venda. A chave de cobrança também fica disponível na fato.
+- **Motivos de venda** — Há 4.482 pedidos com mais de um motivo. A [tabela ponte](adventure_works/models/marts/bridges/bridge_pedidos_motivos.sql) permite filtrar os pedidos sem repetir os valores dos itens. Sem filtro de motivo, o total inclui os 8.453 pedidos sem motivo registrado.
 
-### Decisões para o painel
+## Resultados
 
-- **Clientes** — agrupar por `id_cliente` e exibir o nome da loja ou da pessoa. Há homônimos e cadastros comerciais sem compras.
-- **Geografia** — usar entrega como relação principal e cobrança como alternativa. A cidade, o estado ou o país diferem em 13 pedidos. Identificar as cidades pelo conjunto cidade, estado e país.
-- **Produtos** — incluir os 295 produtos acabados, inclusive 29 sem vendas. Todos os itens vendidos têm produto acabado correspondente.
-- **Cartões** — preservar os 1.131 pedidos sem cartão informado com a chave -1. O número do cartão não entra nos marts.
-- **Tempo** — usar a data do pedido e um calendário contínuo de 1.127 dias, inclusive dias sem vendas.
-- **Motivos** — 4.482 pedidos têm mais de um motivo e 8.453 não têm motivo. Aplicar o filtro pelos pedidos distintos da ponte somente quando houver seleção. Somar as vendas após um vínculo direto com todos os motivos inflaria o bruto em 8.426.399,95.
+| Indicador | 31/05/2011 a 30/06/2014 |
+|---|---:|
+| Pedidos distintos | 31.465 |
+| Itens de pedido | 121.317 |
+| Unidades vendidas | 274.914 |
+| Faturamento bruto | 110.373.889,31 |
+| Descontos | 527.507,91 |
+| Faturamento líquido | 109.846.381,40 |
 
-### Reproduzir o ranking de promoção
+A **Water Bottle - 30 oz.** liderou o ranking de unidades vendidas nos pedidos com motivo do tipo `Promotion`, com **546 unidades**.
 
-A consulta usa o tipo `Promotion`, cujo nome observado é `On Promotion`. O filtro por conjunto de pedidos preserva a granularidade dos itens.
+<details>
+<summary>Consulta SQL do ranking por motivo de venda</summary>
 
 ```sql
 select
@@ -72,7 +59,8 @@ select
     p.nome_produto,
     sum(v.quantidade) as unidades
 from aw_prod.marts.fct_vendas as v
-join aw_prod.marts.dim_produtos as p on v.id_produto = p.id_produto
+join aw_prod.marts.dim_produtos as p
+    on v.id_produto = p.id_produto
 where v.id_pedido in (
     select b.id_pedido
     from aw_prod.marts.bridge_pedidos_motivos as b
@@ -85,10 +73,12 @@ order by unidades desc, p.id_produto
 limit 10
 ```
 
-## Qualidade e limites
+</details>
 
-Os [testes SQL](adventure_works/tests) complementam os testes de unicidade, preenchimento e integridade referencial declarados em YAML. Eles conferem a continuidade do calendário, a preservação das contagens, os subtotais por pedido e a auditoria de 2011.
+## Qualidade dos dados
 
-A origem contém um código de país nulo para a Namíbia. O teste de origem documenta essa exceção. A staging atribui `NA` somente a esse caso e um teste específico exige uma única ocorrência corrigida. A causa do nulo na ingestão permanece desconhecida.
+O último build de produção executou 27 modelos e 207 testes com sucesso.
 
-O dashboard interativo e o vídeo de apresentação são entregas separadas. Os números acima foram verificados no Databricks.
+O [teste de auditoria de 2011](adventure_works/tests/auditoria_vendas_brutas_2011.sql) compara o faturamento bruto anual com o valor de **12.646.112,16** informado pela contabilidade. A diferença foi de **0,00**.
+
+Na origem, o código da Namíbia está nulo. A camada de staging atribui `NA` apenas a esse registro. Um [teste específico](adventure_works/tests/stg_aw__namibia.sql) verifica se o país aparece uma única vez com o código correto.
